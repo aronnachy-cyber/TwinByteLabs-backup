@@ -1,15 +1,24 @@
 {
   "name": "sp4rk",
   "version": "1.0.0",
+  "description": "SP4RK Discord Bot Dashboard — full-stack management dashboard for Discord bots",
   "private": true,
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
   "scripts": {
-    "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "server": "node server/index.js",
-    "client": "cd client && npm run dev",
-    "bot": "node bot/index.js",
-    "setup-db": "node server/db/migrate.js"
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install && cd ../bot && npm install",
+    "dev": "concurrently --names \"API,WEB\" --prefix-colors \"blue,cyan\" \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && node index.js",
+    "dev:client": "cd client && npm run dev",
+    "dev:bot": "cd bot && node index.js",
+    "dev:all": "concurrently --names \"API,WEB,BOT\" --prefix-colors \"blue,cyan,green\" \"npm run dev:server\" \"npm run dev:client\" \"npm run dev:bot\"",
+    "start": "bash start.sh",
+    "build": "cd client && npm run build"
   },
   "dependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "dotenv": "^16.4.5"
   }
 }

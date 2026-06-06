@@ -1,4 +1,37 @@
+# Dependencies
 node_modules/
+**/node_modules/
+
+# Environment — never commit real secrets
 .env
+.env.local
+.env.*.local
+
+# Build output
 dist/
+build/
+client/dist/
+
+# OS / editor
 .DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/settings.json
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime
+pids/
+*.pid
+*.seed
+
+# Replit internals (not needed by external developers)
+.replit
+replit.nix
+.cache/

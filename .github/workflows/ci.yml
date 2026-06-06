@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  # ── Lint & build check ────────────────────────────────────────
+  build:
+    name: Build & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install root deps
+        run: npm install
+
+      - name: Install server deps
+        run: cd server && npm install
+
+      - name: Install client deps
+        run: cd client && npm install
+
+      - name: Install bot deps
+        run: cd bot && npm install
+
+      - name: Build client
+        run: cd client && npm run build
+        env:
+          NODE_ENV: production
+          API_PORT: "3001"
+
+  # ── Integration test with real Postgres ──────────────────────
+  test:
+    name: API Integration Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB:       sp4rk_test
+          POSTGRES_USER:     sp4rk
+          POSTGRES_PASSWORD: sp4rkpass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install server deps
+        run: cd server && npm install
+
+      - name: Start API server (background)
+        run: cd server && node index.js &
+        env:
+          NODE_ENV:     test
+          DATABASE_URL: postgresql://sp4rk:sp4rkpass@localhost:5432/sp4rk_test
+          API_PORT:     "3001"
+
+      - name: Wait for API to be ready
+        run: |
+          for i in $(seq 1 15); do
+            curl -sf http://localhost:3001/api/health && break
+            echo "Waiting... ($i)"
+            sleep 2
+          done
+
+      - name: Check health endpoint
+        run: |
+          RESPONSE=$(curl -sf http://localhost:3001/api/health)
+          echo "$RESPONSE"
+          echo "$RESPONSE" | grep -q '"status":"ok"'

@@ -35,3 +35,8 @@ pids/
 .replit
 replit.nix
 .cache/
+.local/
+
+# Never ignore .npmrc — it pins the public npm registry so external devs get
+# standard resolved URLs in package-lock.json instead of Replit-internal ones.
+# !.npmrc   ← intentionally NOT listed here

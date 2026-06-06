@@ -1,9 +1,17 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(({ mode }) => {
-  // Load env from the project root (one level up from /client)
-  const env = loadEnv(mode, '../', '');
+  // Load env from the project root (one level up) when a .env exists there.
+  // Falls back to client/ so `cd client && npm run dev` works without a root .env.
+  const rootDir = path.resolve(__dirname, '..');
+  const envDir  = fs.existsSync(path.join(rootDir, '.env')) ? rootDir : __dirname;
+  const env     = loadEnv(mode, envDir, '');
 
   const apiPort    = env.API_PORT    || '3001';
   const clientPort = env.CLIENT_PORT || '5000';

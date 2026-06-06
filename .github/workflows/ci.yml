@@ -7,41 +7,39 @@ on:
     branches: [main, master]
 
 jobs:
-  # ── Lint & build check ────────────────────────────────────────
+  # ── Build & portability check ─────────────────────────────────
   build:
-    name: Build & Lint
+    name: Build & portability check
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
 
-      - name: Install root deps
-        run: npm install
+      # npm install (not npm ci) works after any lock-file regeneration
+      - name: Install all deps
+        run: |
+          npm install
+          cd server && npm install
+          cd ../client && npm install
+          cd ../bot && npm install
 
-      - name: Install server deps
-        run: cd server && npm install
-
-      - name: Install client deps
-        run: cd client && npm install
-
-      - name: Install bot deps
-        run: cd bot && npm install
-
-      - name: Build client
+      - name: Build React frontend
         run: cd client && npm run build
         env:
           NODE_ENV: production
           API_PORT: "3001"
 
-  # ── Integration test with real Postgres ──────────────────────
+      - name: Verify build output
+        run: ls client/dist/index.html
+
+  # ── API integration tests against real Postgres ───────────────
   test:
-    name: API Integration Tests
+    name: API integration tests
     runs-on: ubuntu-latest
 
     services:
@@ -62,13 +60,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Install server deps
         run: cd server && npm install
+
+      - name: Init DB schema
+        run: node scripts/setup-db.js
+        env:
+          DATABASE_URL: postgresql://sp4rk:sp4rkpass@localhost:5432/sp4rk_test
+          NODE_ENV: test
 
       - name: Start API server (background)
         run: cd server && node index.js &
@@ -77,16 +81,28 @@ jobs:
           DATABASE_URL: postgresql://sp4rk:sp4rkpass@localhost:5432/sp4rk_test
           API_PORT:     "3001"
 
-      - name: Wait for API to be ready
+      - name: Wait for API to be healthy
         run: |
-          for i in $(seq 1 15); do
-            curl -sf http://localhost:3001/api/health && break
-            echo "Waiting... ($i)"
-            sleep 2
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+            curl -sf http://localhost:3001/api/health && echo " ready" && break
+            echo "Waiting... ($i/15)" && sleep 2
           done
 
-      - name: Check health endpoint
+      - name: Health endpoint returns ok
         run: |
-          RESPONSE=$(curl -sf http://localhost:3001/api/health)
-          echo "$RESPONSE"
-          echo "$RESPONSE" | grep -q '"status":"ok"'
+          RESP=$(curl -sf http://localhost:3001/api/health)
+          echo "$RESP"
+          echo "$RESP" | grep -q '"status":"ok"'
+
+      - name: Guilds endpoint returns JSON
+        run: curl -sf http://localhost:3001/api/guilds | grep -qE '^\[|"data"'
+
+      - name: Seed sample data
+        run: node scripts/seed.js
+        env:
+          DATABASE_URL: postgresql://sp4rk:sp4rkpass@localhost:5432/sp4rk_test
+          NODE_ENV: test
+
+      - name: Seeded guilds appear in API
+        run: |
+          curl -sf http://localhost:3001/api/guilds | grep -q "SP4RK Testing Server"

@@ -1,1 +1,2 @@
 - [Portability refactor](portability.md) — all config via env vars; server/config.js validates on startup; .env.example is the single source of truth for all vars.
+- [Lockfile registry contamination](lockfile-registry.md) — Replit rewrites resolved URLs to its internal proxy even when --registry is passed; must use sed to fix after every npm install.

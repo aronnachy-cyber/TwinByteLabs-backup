@@ -9,16 +9,21 @@
   },
   "scripts": {
     "install:all": "npm install && cd server && npm install && cd ../client && npm install && cd ../bot && npm install",
+    "setup": "node scripts/setup-db.js",
+    "seed": "node scripts/seed.js",
+    "seed:clear": "node scripts/seed.js --clear",
     "dev": "concurrently --names \"API,WEB\" --prefix-colors \"blue,cyan\" \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "cd server && node index.js",
     "dev:client": "cd client && npm run dev",
     "dev:bot": "cd bot && node index.js",
     "dev:all": "concurrently --names \"API,WEB,BOT\" --prefix-colors \"blue,cyan,green\" \"npm run dev:server\" \"npm run dev:client\" \"npm run dev:bot\"",
     "start": "bash start.sh",
+    "start:all": "bash start.sh --all",
     "build": "cd client && npm run build"
   },
   "dependencies": {
     "concurrently": "^8.2.2",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.6.1",
+    "pg": "^8.21.0"
   }
 }
